@@ -1,0 +1,6 @@
+Lon(°E)      Lat(°N)      Evel(mm/yr) Nvel(mm/yr)  Plate(Reference) Model Site
+ -93.910000   2.900000      37.11      48.65  CO(HS) HS2-NUVEL1A P01
+ -92.740000   2.700000      37.58      51.10  CO(HS) HS2-NUVEL1A P02
+ -91.350000   2.470000      38.12      53.98  CO(HS) HS2-NUVEL1A P03
+ -89.840000   1.270000      40.64      57.08  CO(HS) HS2-NUVEL1A P08
+ -88.320000   1.140000      40.94      60.15  CO(HS) HS2-NUVEL1A P09

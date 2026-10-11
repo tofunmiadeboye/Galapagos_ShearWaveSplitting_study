@@ -1,0 +1,6 @@
+S 0.07i - 0.16i - 1.8p,255/255/255 0.21i Good split
+S 0.07i - 0.16i - 1.8p,255/200/0 0.21i Fair split
+S 0.07i x 0.15i - 1.7p,100/100/100 0.21i Null
+S 0.07i - 0.16i - 4.0p,250/90/0 0.21i Stacked splits
+S 0.07i kno_measurement 0.14i - - 0.16i No measurement
+S 0.07i - 0.16i - 1.2p,20/20/20,0.8_1.0:0p 0.24i SKKS split
