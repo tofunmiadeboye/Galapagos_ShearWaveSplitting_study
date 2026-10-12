@@ -1,6 +1,6 @@
-# Code for Figure 3 and Supplementary Figures 1, 2 and 4
+# Code for Figure 3 and Supplementary Figures 1, 2 and 3
 
-This folder contains the code and data needed to reproduce Figure 3 and Supplementary Figures 1, 2 and 4 of the Galapagos shear-wave splitting study.
+This folder contains the code and data needed to reproduce Figure 3 and Supplementary Figures 1, 2 and 3 of the Galapagos shear-wave splitting study.
 
 | Figure | What it shows | Script | Output in `figures/` |
 |---|---|---|---|
@@ -8,7 +8,7 @@ This folder contains the code and data needed to reproduce Figure 3 and Suppleme
 | Figure 3, panel d | Peak signal-to-noise ratio against the recommended frequency band for every candidate event at station G31 | `plot_sks_snr_band_all_events.py` | `sks_snr_band_G31_HH1.pdf` |
 | Supplementary Figure 1 | Splits, nulls, candidate events and the fraction of events with a result, binned by depth, magnitude, back-azimuth and epicentral distance | `plot_event_histograms.m` | `event_histograms.pdf` |
 | Supplementary Figure 2 | Back-azimuths of the null measurements relative to each station's mean fast axis | `plot_null_baz_vs_fast_axis.m` | `null_baz_vs_fast_axis.pdf` |
-| Supplementary Figure 4 | Back-azimuths of the null measurements compared with the HS2-NUVEL1A plate-motion direction | `plot_null_vs_plate_motion.py` | `null_vs_plate_motion.pdf`, `.png` |
+| Supplementary Figure 3 | Back-azimuths of the null measurements compared with the HS2-NUVEL1A plate-motion direction | `plot_null_vs_plate_motion.py` | `null_vs_plate_motion.pdf`, `.png` |
 
 Figure 3 is assembled from two PDFs: panels a-c from the single-event script and panel d from the all-events script.
 
@@ -26,7 +26,7 @@ Plots_types/
   fetch_event_origins.py            builds input/event_origins_G31.csv
   plot_event_histograms.m           Supplementary Figure 1
   plot_null_baz_vs_fast_axis.m      Supplementary Figure 2
-  plot_null_vs_plate_motion.py      Supplementary Figure 4
+  plot_null_vs_plate_motion.py      Supplementary Figure 3
   input/                            all data read by the scripts
   figures/                          all figures written by the scripts
 ```
@@ -35,7 +35,7 @@ Plots_types/
 
 - MATLAB, no toolboxes (Supplementary Figures 1 and 2)
 - Python with numpy, pandas, scipy, matplotlib and openpyxl
-  (Figure 3, Supplementary Figure 4); Figure 3 also needs obspy and librosa
+  (Figure 3, Supplementary Figure 3); Figure 3 also needs obspy and librosa
 
 ## Inputs
 
@@ -44,13 +44,13 @@ All inputs are in `input/`. No path needs to be edited: every script finds
 
 | File | Contents | Used for |
 |---|---|---|
-| `splitting_results.xlsx` | Splitting measurements exported from SplitLab, one row per station-event pair | Supplementary Figures 1, 2, 4 |
+| `splitting_results.xlsx` | Splitting measurements exported from SplitLab, one row per station-event pair | Supplementary Figures 1, 2, 3 |
 | `harvardCMT.mat` | Global CMT catalog in the format distributed with SplitLab | Supplementary Figure 1 |
 | `waveforms/G31/*.sac` | Two-hour, three-component seismograms of station G31 (10 samples per second), named `<event>.3H.G31.<channel>.sac`. Event location, magnitude and distance are in the SAC headers | Figure 3 |
 | `event_origins_G31.csv` | Origin time and depth of each candidate event at G31, from the USGS ComCat catalog | Figure 3 |
-| `midpoint_nazcaplate_hotspotframe.txt` | HS2-NUVEL1A velocities at reference points on the Nazca plate (longitude, latitude, east and north velocity in mm/yr) | Supplementary Figure 4 |
-| `midpoint_cocosplate_hotspotframe.txt` | The same for the Cocos plate | Supplementary Figure 4 |
-| `cocos_plate_stations.txt` | Stations on Cocos-plate crust, one per line; all other stations are treated as Nazca | Supplementary Figure 4 |
+| `midpoint_nazcaplate_hotspotframe.txt` | HS2-NUVEL1A velocities at reference points on the Nazca plate (longitude, latitude, east and north velocity in mm/yr) | Supplementary Figure 3 |
+| `midpoint_cocosplate_hotspotframe.txt` | The same for the Cocos plate | Supplementary Figure 3 |
+| `cocos_plate_stations.txt` | Stations on Cocos-plate crust, one per line; all other stations are treated as Nazca | Supplementary Figure 3 |
 
 In `splitting_results.xlsx`, the `Manual` column holds the result assigned to each measurement: `Good` or `Fair` for splits and `Null` for nulls. A value of 65535 is SplitLab's flag for "no value".
 
@@ -67,7 +67,7 @@ python3 plot_sks_snr_band_all_events.py       # panel d
 # Supplementary figures
 matlab -batch "plot_event_histograms"         # Supplementary Figure 1
 matlab -batch "plot_null_baz_vs_fast_axis"    # Supplementary Figure 2
-python3 plot_null_vs_plate_motion.py          # Supplementary Figure 4
+python3 plot_null_vs_plate_motion.py          # Supplementary Figure 3
 ```
 
 The MATLAB scripts can also be opened in MATLAB and run from the editor.
@@ -126,7 +126,7 @@ catalog has been revised.
 - The dotted line is the median fast-axis uncertainty (`errPhiEV`) of the
   individual splits.
 
-**Supplementary Figure 4**
+**Supplementary Figure 3**
 
 - The predicted direction at each reference point is the compass bearing of
   its HS2-NUVEL1A velocity (Gripp & Gordon, 2002). Each station is compared
