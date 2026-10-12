@@ -1,0 +1,8 @@
+# Stations located on Cocos-plate crust (all other stations are on the Nazca plate)
+G01
+G04
+G06
+G07
+G15
+G16
+G33
