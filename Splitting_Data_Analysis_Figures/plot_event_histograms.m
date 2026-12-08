@@ -1,15 +1,32 @@
 %% ================================================================
 %  plot_event_histograms.m
 %
-%  Four-panel histogram of the source parameters of the teleseismic
-%  events: (a) depth, (b) magnitude, (c) back-azimuth, (d) epicentral
-%  distance. In each panel:
-%    Blue bars   = events with a split (Good + Fair)
-%    Gray bars   = events with a null
-%    Yellow line = all candidate events
-%    Red line    = fraction of candidate events that gave a result
+%  Supplementary Figure 1: four-panel histogram of the candidate
+%  teleseismic earthquakes and of those that gave an accepted SKS/SKKS
+%  splitting result, against (a) depth, (b) magnitude, (c) back-azimuth
+%  and (d) epicentral distance.
 %
-%  Inputs:  input/harvardCMT.mat, input/splitting_results.xlsx
+%  Counting rules
+%    (a) depth and (b) magnitude are properties of the EARTHQUAKE.
+%        Each candidate earthquake is counted once. An earthquake counts
+%        as having a result if it gave at least one accepted split or
+%        null at any station; it is shown as "split" if any station gave
+%        a split, otherwise as "null only".
+%    (c) back-azimuth and (d) epicentral distance differ between
+%        stations, so the unit is the STATION-EARTHQUAKE PAIR. Candidate
+%        pairs are every candidate earthquake paired with every station
+%        that was deployed at the time and lay 85-150 deg from it. Result
+%        pairs are those with an accepted split or null (a pair with
+%        both an SKS and an SKKS result is counted once, as a split if
+%        either phase was split). Each pair uses its own station's
+%        back-azimuth and distance.
+%    The red line is (results) / (candidates) in each bin, so in every
+%    panel the numerator is a subset of the denominator.
+%
+%  Inputs:  input/harvardCMT.mat          Global CMT catalogue
+%           input/splitting_results.xlsx  accepted splits and nulls
+%           input/station_deployments.txt station locations and
+%                                         deployment/recovery dates
 %  Output:  figures/event_histograms.pdf
 %% ================================================================
 clc; clear;
@@ -18,6 +35,7 @@ clc; clear;
 here    = fileparts(mfilename('fullpath'));
 cmtFile = fullfile(here, 'input', 'harvardCMT.mat');
 xlsFile = fullfile(here, 'input', 'splitting_results.xlsx');
+stnFile = fullfile(here, 'input', 'station_deployments.txt');
 figDir  = fullfile(here, 'figures');
 if ~exist(figDir, 'dir'); mkdir(figDir); end
 
@@ -28,160 +46,153 @@ minMw     = 6.0;    maxMw    = 10.0;
 minDist   = 85;     maxDist  = 150;    % epicentral distance (deg)
 minDepth  = 0;      maxDepth = 1000;   % km
 
+%% Font size (axis labels, tick labels and legend); panel letters are 3 pt larger
+fontSize = 13;
+
 %% Histogram bin edges
 depthBins = 0   : 50  : 700;
 magBins   = 5.5 : 0.5 : 8.5;
 baziBins  = 0   : 20  : 360;
 distBins  = 80  : 5   : 155;
 
-%% 1) Load splitting results
-% Header and data rows are given explicitly so that any notes typed to
-% the right of the table do not disturb the header detection
-T = readtable(xlsFile, 'VariableNamingRule', 'preserve', ...
-    'ReadVariableNames', true, 'VariableNamesRange', 'A1', 'DataRange', 'A2');
-T = standardizeMissing(T, 65535);      % 65535 = SplitLab "no value" flag
-Q = strtrim(T.Manual);
+%% 1) Stations: location and recording period
+% Line format: num type ID lat lon depth mm/dd/yy hh:mm:ss mm/dd/yy hh:mm:ss
+% (or "NOT RECOVERED", in which case the station has no data)
+L = regexp(fileread(stnFile), '\r?\n', 'split');
+stn = struct('code', {}, 'lat', {}, 'lon', {}, 'tOn', {}, 'tOff', {});
+for i = 1:numel(L)
+    t = strsplit(strtrim(L{i}));
+    if numel(t) < 9 || isnan(str2double(t{1})) || strcmpi(t{9}, 'NOT'), continue; end
+    stn(end+1) = struct('code', sprintf('G%02d', str2double(t{1})), ...
+        'lat', str2double(t{4}), 'lon', str2double(t{5}), ...
+        'tOn', datenum(t{7}, 'mm/dd/yy'), 'tOff', datenum(t{9}, 'mm/dd/yy')); %#ok<SAGROW>
+end
+nStn = numel(stn);
+fprintf('Recovered stations: %d\n', nStn)
 
-splitRows = strcmp(Q,'Good')     | strcmp(Q,'Fair');
-nullRows  = ismember(Q, {'Null','GoodNull','FairNull'});
-
-% One row per event: an event recorded at several stations is counted once
-evtID = strcat(string(T.Date), '_', string(T.JulianDay));
-[~, ia_s] = unique(evtID(splitRows), 'stable');
-[~, ia_n] = unique(evtID(nullRows),  'stable');
-splIdx = find(splitRows); splIdx = splIdx(ia_s);
-nulIdx = find(nullRows);  nulIdx = nulIdx(ia_n);
-
-% Station coordinates and array centroid
-[~, ia] = unique(T.Station);
-stnLat  = T.('Station Lat')(ia);
-stnLon  = T.('Station Lon')(ia);
-refLat  = mean(stnLat);
-refLon  = mean(stnLon);
-
-%% 2) Load CMT catalog and select candidate events
+%% 2) Candidate earthquakes from the CMT catalogue
 load(cmtFile, 'cmt')
 cmtDate = datenum(double(cmt.year), double(cmt.month), double(cmt.day));
-inDate  = cmtDate >= startDate & cmtDate <= endDate;
-inMw    = cmt.Mw >= minMw & cmt.Mw <= maxMw;
-inDepth = cmt.depth >= minDepth & cmt.depth <= maxDepth;
-idx     = find(inDate & inMw & inDepth);
+idx = find(cmtDate >= startDate & cmtDate <= endDate & ...
+           cmt.Mw >= minMw & cmt.Mw <= maxMw & ...
+           cmt.depth >= minDepth & cmt.depth <= maxDepth);
 
-% Keep events within the distance range of at least one station
-inDist = false(size(idx));
-for s = 1:length(stnLat)
-    d      = gcdist(stnLat(s), stnLon(s), cmt.lat(idx), cmt.long(idx));
-    inDist = inDist | (d >= minDist & d <= maxDist);
+% Distance and back-azimuth from every station to every event, and
+% whether the station was deployed when the event occurred
+D = nan(numel(idx), nStn);  B = nan(numel(idx), nStn);  rec = false(numel(idx), nStn);
+for s = 1:nStn
+    D(:,s)   = gcdist(stn(s).lat, stn(s).lon, cmt.lat(idx), cmt.long(idx));
+    B(:,s)   = backazimuth(stn(s).lat, stn(s).lon, cmt.lat(idx), cmt.long(idx));
+    rec(:,s) = cmtDate(idx) >= stn(s).tOn & cmtDate(idx) <= stn(s).tOff;
 end
-candIdx = idx(inDist);
-fprintf('Candidate earthquakes: %d\n', numel(candIdx))
+pairOK = rec & D >= minDist & D <= maxDist;     % candidate station-event pairs
+isCand = any(pairOK, 2);                        % candidate earthquakes
+candIdx = idx(isCand);  D = D(isCand,:);  B = B(isCand,:);  pairOK = pairOK(isCand,:);
+nEv = numel(candIdx);
+fprintf('Candidate earthquakes: %d; candidate station-earthquake pairs: %d\n', nEv, nnz(pairOK))
 
-% Candidate parameters, measured from the array centroid
-candDepth = cmt.depth(candIdx);
-candMw    = cmt.Mw(candIdx);
-candDist  = gcdist(refLat, refLon, cmt.lat(candIdx), cmt.long(candIdx));
-candBazi  = backazimuth(refLat, refLon, cmt.lat(candIdx), cmt.long(candIdx));
+%% 3) Accepted results: match each measurement to a candidate earthquake
+T = readtable(xlsFile, 'VariableNamingRule', 'preserve', ...
+    'ReadVariableNames', true, 'VariableNamesRange', 'A1', 'DataRange', 'A2');
+Q = strtrim(string(T.Manual));
+isSplitRow = Q == "Good" | Q == "Fair";
+isNullRow  = ismember(Q, ["Null", "GoodNull", "FairNull"]);
+rows = find(isSplitRow | isNullRow);
 
-%% 3) Reconcile candidates with accepted measurements
-% Measured events are binned with the distance and back-azimuth of the
-% station that recorded them, while candidates are binned from the array
-% centroid. The same event can therefore fall in different bins in the two
-% counts, and an event with a split at one station and a null at another
-% can fall in two bins. To keep the counts consistent, every candidate on
-% a date with an accepted measurement is replaced by one entry per
-% accepted measurement, carrying that measurement's own depth, magnitude,
-% distance and back-azimuth. Candidates on other dates are unchanged.
-accRows = [splIdx(:); nulIdx(:)];
-if isdatetime(T.Date)
-    dateVec = T.Date;
-else
-    dateVec = datetime(string(T.Date), 'InputFormat', 'dd-MMM-yyyy HH:mm:ss');
+if isdatetime(T.Date), dt = T.Date; else
+    dt = datetime(string(T.Date), 'InputFormat', 'dd-MMM-yyyy HH:mm:ss'); end
+mDay = datenum(dateshift(dt, 'start', 'day'));
+candDay = cmtDate(candIdx);
+
+% pairRes(e,s): 0 = no result, 1 = null, 2 = split (split wins if both)
+pairRes = zeros(nEv, nStn);
+for r = rows'
+    e = find(candDay == mDay(r));
+    if isempty(e)
+        error('Row %d (%s): no candidate earthquake on that day', r, string(T.Date(r)));
+    end
+    [dmin, j] = min(gcdist(T.Lat(r), T.Long(r), cmt.lat(candIdx(e)), cmt.long(candIdx(e))));
+    if dmin > 2
+        error('Row %d: nearest candidate is %.1f deg from the recorded location', r, dmin);
+    end
+    e = e(j);
+    s = find(strcmp({stn.code}, T.Station{r}));
+    if isempty(s) || ~pairOK(e, s)
+        error('Row %d (%s): station-event pair is not a candidate pair', r, T.Station{r});
+    end
+    pairRes(e, s) = max(pairRes(e, s), 1 + isSplitRow(r));
 end
-measYear = year(dateVec(accRows));
-measJJJ  = T.JulianDay(accRows);
+evRes = max(pairRes, [], 2);     % per earthquake: 2 any split, 1 null only, 0 none
+fprintf('Measurements: %d rows -> %d result pairs (%d split, %d null)\n', numel(rows), ...
+    nnz(pairRes), nnz(pairRes == 2), nnz(pairRes == 1))
+fprintf('Earthquakes with a result: %d (%d with a split, %d with nulls only)\n', ...
+    nnz(evRes), nnz(evRes == 2), nnz(evRes == 1))
 
-candYear = cmt.year(candIdx);
-candJJJ  = cmt.jjj(candIdx);
-isMeasuredDate = false(size(candIdx));
-for k = 1:numel(candIdx)
-    isMeasuredDate(k) = any(measYear == candYear(k) & measJJJ == candJJJ(k));
-end
+%% 4) Values for each panel
+% earthquake panels: CMT depth and magnitude of every candidate
+evDepth = cmt.depth(candIdx);  evMw = cmt.Mw(candIdx);
+% pair panels: back-azimuth and distance of every candidate pair
+pB = B(pairOK);  pD = D(pairOK);  pR = pairRes(pairOK);
 
-keep      = ~isMeasuredDate;
-candDepth = [candDepth(keep(:)); T.Depth(accRows)];
-candMw    = [candMw(keep(:));    T.Mw(accRows)];
-candDist  = [candDist(keep(:));  T.Distance(accRows)];
-candBazi  = [candBazi(keep(:));  T.Backazimuth(accRows)];
-
-fprintf('Replaced %d candidates on measured dates with %d measured entries (%d -> %d)\n', ...
-    sum(isMeasuredDate), numel(accRows), numel(candIdx), numel(candDepth))
-
-%% 4) Count per bin
-% each row: split values, null values, candidate values, bin edges, label
+% each row: values, result code, bin edges, x label, y label, panel letter, legend labels
 panels = {
-    T.Depth(splIdx),       T.Depth(nulIdx),       candDepth, depthBins, 'Depth (km)',              '(a)'
-    T.Mw(splIdx),          T.Mw(nulIdx),          candMw,    magBins,   'Magnitude (M_w)',         '(b)'
-    T.Backazimuth(splIdx), T.Backazimuth(nulIdx), candBazi,  baziBins,  'Back-azimuth (°)',        '(c)'
-    T.Distance(splIdx),    T.Distance(nulIdx),    candDist,  distBins,  'Epicentral Distance (°)', '(d)'
+    evDepth, evRes, depthBins, 'Depth (km)',              'Earthquakes',                 '(a)'
+    evMw,    evRes, magBins,   'Magnitude (M_w)',         'Earthquakes',                 '(b)'
+    pB,      pR,    baziBins,  'Back-azimuth (°)',        'Station–earthquake pairs',    '(c)'
+    pD,      pR,    distBins,  'Epicentral distance (°)', 'Station–earthquake pairs',    '(d)'
 };
 
 %% 5) Plot
-fig = figure('Position', [100 80 950 700]);
-
-% Shared y-axis limits across all panels
-maxMeas = 85;
-maxFrac = 1.05;
-
+fig = figure('Position', [100 80 1100 820]);
 for p = 1:4
-    edges = panels{p,4};
-    nSpl  = histcounts(panels{p,1}, edges);
-    nNul  = histcounts(panels{p,2}, edges);
-    nAll  = histcounts(panels{p,3}, edges);
-    frac  = fractionWithResults(nSpl + nNul, nAll);
-    ctrs  = edges(1:end-1) + diff(edges)/2;
+    [v, res, edges] = panels{p, 1:3};
+    nSpl = histcounts(v(res == 2), edges);
+    nNul = histcounts(v(res == 1), edges);
+    nAll = histcounts(v, edges);
+    frac = nan(size(nAll));  ok = nAll > 0;
+    frac(ok) = (nSpl(ok) + nNul(ok)) ./ nAll(ok);
+    ctrs = edges(1:end-1) + diff(edges)/2;
 
-    ax = subplot(2,2,p);
-
-    % Left axis: stacked bars and the candidate-event line (counts)
+    ax = subplot(2, 2, p);
     yyaxis left
-    b = bar(ctrs, [nNul(:), nSpl(:)], 'stacked', 'BarWidth', 1);
-    b(1).FaceColor = [0.40 0.40 0.40];   % gray, nulls
-    b(2).FaceColor = [0.20 0.45 0.80];   % blue, splits
-    set(b, 'EdgeColor', 'none')
+    logY = p >= 3;          % pair panels: candidates (~1000) and results (~1-60) differ a lot
+    base = 0;  if logY, base = 0.5; end
+    b = bar(ctrs, [nNul(:), nSpl(:)], 'stacked', 'BarWidth', 1, 'EdgeColor', 'none', 'BaseValue', base);
+    b(1).FaceColor = [0.40 0.40 0.40];   % gray: null only / null pairs
+    b(2).FaceColor = [0.20 0.45 0.80];   % blue: split
     hold on
-    hEvt = plot(ctrs, nAll, '-o', ...
-        'Color',           [0.93 0.69 0.13], ...
-        'LineWidth',       1.8, ...
-        'MarkerFaceColor', [0.93 0.69 0.13], ...
-        'MarkerSize',      4);
+    hEvt = plot(ctrs, nAll, '-o', 'Color', [0.93 0.69 0.13], 'LineWidth', 1.8, ...
+        'MarkerFaceColor', [0.93 0.69 0.13], 'MarkerSize', 4);
     hold off
-    ylabel('Measurements')
+    ylabel(panels{p, 5})
     ax.YAxis(1).Color = [0 0 0];
-    ylim([0 maxMeas])
-
-    % Right axis: fraction of candidates with a result
-    yyaxis right
-    hFrac = plot(ctrs, frac, '-o', ...
-        'Color',           [0.80 0.00 0.00], ...
-        'MarkerFaceColor', [0.80 0.00 0.00], ...
-        'MarkerSize',      4, ...
-        'LineWidth',       1.2);
-    ylabel('Fraction w/ results')
-    ax.YAxis(2).Color = [0 0 0];
-    ylim([0 maxFrac])
-
-    xlabel(panels{p,5})
-    grid on
-    set(gca, 'GridLineStyle',':', 'GridAlpha',0.6, 'Layer','top')
-    box on
-    text(0.03, 0.97, panels{p,6}, 'Units','normalized', ...
-         'VerticalAlignment','top', 'FontWeight','bold', 'FontSize',11)
-
-    if p == 1
-        legend([b(2), b(1), hEvt, hFrac], ...
-            {'Splits','Nulls','Events','Fraction w/ results'}, 'Location','north')
+    if logY
+        set(gca, 'YScale', 'log');  ylim([base 3 * max(nAll)])
+    else
+        ylim([0 1.12 * max(nAll)])
     end
+
+    yyaxis right
+    hFrac = plot(ctrs, frac, '-o', 'Color', [0.80 0 0], 'MarkerFaceColor', [0.80 0 0], ...
+        'MarkerSize', 4, 'LineWidth', 1.2);
+    ylabel('Fraction with results')
+    ax.YAxis(2).Color = [0 0 0];
+    ylim([0 1.05 * max([frac(ok), 0.01])])
+
+    xlim(edges([1 end]))
+    xlabel(panels{p, 4})
+    grid on;  box on
+    set(gca, 'GridLineStyle', ':', 'GridAlpha', 0.6, 'Layer', 'top', 'FontSize', fontSize)
+    text(0.03, 0.97, panels{p, 6}, 'Units', 'normalized', 'VerticalAlignment', 'top', ...
+        'FontWeight', 'bold', 'FontSize', fontSize + 3)
+
+    if p == 1, hLeg = [b(2), b(1), hEvt, hFrac]; end
 end
+
+% one legend above all panels, so it covers no data
+lg = legend(hLeg, {'Split', 'Null (in a, b: earthquakes with nulls only)', 'Candidates', ...
+    'Fraction with results'}, 'Orientation', 'horizontal', 'Box', 'off', 'FontSize', fontSize);
+lg.Position(1:2) = [0.5 - lg.Position(3)/2, 0.955];
 
 exportgraphics(fig, fullfile(figDir, 'event_histograms.pdf'), 'ContentType', 'vector')
 fprintf('Saved %s\n', fullfile(figDir, 'event_histograms.pdf'))
@@ -204,12 +215,4 @@ function baz = backazimuth(lat1, lon1, lat2, lon2)
     x    = sin(dlon) .* cos(lat2);
     y    = cos(lat1).*sin(lat2) - sin(lat1).*cos(lat2).*cos(dlon);
     baz  = mod(rad2deg(atan2(x, y)) + 360, 360);
-end
-
-function frac = fractionWithResults(nResult, nCandidates)
-    % Fraction per bin; NaN where a bin has no candidate events
-    nResult = min(nResult, nCandidates);
-    frac = nan(size(nCandidates));
-    ok = nCandidates > 0;
-    frac(ok) = nResult(ok) ./ nCandidates(ok);
 end

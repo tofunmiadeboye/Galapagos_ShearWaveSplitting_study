@@ -11,9 +11,9 @@
 %    data/raypaths_candidates.txt  great-circle paths, event -> centroid
 %    data/map_measurements.txt     measured events (lon, lat, depth, size)
 %    data/baz_all.txt              back-azimuths of all candidate events
-%    data/baz_splits.txt           back-azimuths of events with a split
-%    data/baz_nulls.txt            back-azimuths of events with a null
-%    data/fastdir_splits.txt       fast directions of the split events
+%    data/baz_splits.txt           back-azimuths of all split measurements
+%    data/baz_nulls.txt            back-azimuths of all null measurements
+%    data/fastdir_splits.txt       fast directions of all split measurements
 %
 %  Run this first, then step2_make_rose_data.py, step3_plot_event_map.sh
 %  and step4_plot_rose_diagrams.sh.
@@ -97,13 +97,20 @@ writematrix([ [splLon; nulLon], [splLat; nulLat], [splDepth; nulDepth], ...
     fullfile(outDir,'map_measurements.txt'), 'Delimiter','tab')
 
 %% 5) Export for the rose diagrams
-writematrix(mod(candBazi, 360),              fullfile(outDir,'baz_all.txt'))
-writematrix(mod(T.Backazimuth(splIdx), 360), fullfile(outDir,'baz_splits.txt'))
-writematrix(mod(T.Backazimuth(nulIdx), 360), fullfile(outDir,'baz_nulls.txt'))
-writematrix(mod(T.PhiSC_strike(splIdx), 180), fullfile(outDir,'fastdir_splits.txt'))
+% Panels c-e use every station-event measurement (no per-event dedup):
+% the split/null outcome and the fast direction vary from station to
+% station for the same event. The map (above) still shows each event once.
+allSplIdx = find(splitRows);
+allNulIdx = find(nullRows);
+writematrix(mod(candBazi, 360),                   fullfile(outDir,'baz_all.txt'))
+writematrix(mod(T.Backazimuth(allSplIdx), 360),   fullfile(outDir,'baz_splits.txt'))
+writematrix(mod(T.Backazimuth(allNulIdx), 360),   fullfile(outDir,'baz_nulls.txt'))
+% Fast direction from the eigenvalue method (PhiEV), the value reported
+% in Table 1 (PhiSC is the Silver & Chan minimum-energy estimate)
+writematrix(mod(T.PhiEV_strike(allSplIdx), 180),  fullfile(outDir,'fastdir_splits.txt'))
 
-fprintf('Exported %d candidates, %d split events, %d null events to %s\n', ...
-    numel(candIdx), numel(splIdx), numel(nulIdx), outDir)
+fprintf('Exported %d candidates; map: %d split events, %d null events; rose: %d split, %d null measurements -> %s\n', ...
+    numel(candIdx), numel(splIdx), numel(nulIdx), numel(allSplIdx), numel(allNulIdx), outDir)
 
 
 %% ---- local functions ----

@@ -1,4 +1,5 @@
 # Ensure all necessary libraries and modules are imported
+import argparse
 import csv
 import matplotlib
 matplotlib.use('Agg')
@@ -15,8 +16,9 @@ Min_Peak_SNR = 2.0 # minimum peak SNR (dB) to include in the plot
 # Set up matplotlib parameters for consistent styling... 
 plt.rcParams.update({
     'font.family': 'sans-serif', 'font.sans-serif': ['Helvetica', 'Arial', 'DejaVu Sans'],
-    'font.size': 8, 'axes.titlesize': 9, 'axes.labelsize': 8,
-    'xtick.labelsize': 7, 'ytick.labelsize': 7, 'legend.fontsize': 7,
+    'font.size': 13, 'axes.titlesize': 14, 'axes.labelsize': 14,
+    'font.weight': 'bold', 'axes.titleweight': 'bold', 'axes.labelweight': 'bold',
+    'xtick.labelsize': 12, 'ytick.labelsize': 12, 'legend.fontsize': 11,
     'axes.linewidth': 0.6, 'lines.linewidth': 1.0,
     'grid.linewidth': 0.4, 'grid.alpha': 0.35, 'legend.frameon': False,
     'savefig.dpi': 400,
@@ -67,8 +69,8 @@ def plot(results, path):
     print(f'{len(shown)} events with peak SNR >= {Min_Peak_SNR} dB are plotted')
 
     fig, ax = plt.subplots(figsize=(sb.mm2in(sb.DOUBLE_COLUMN_MM), sb.mm2in(95)))
-    fig.suptitle(f'SNR vs. recommended frequency band — station {Station_Name}, channel {Channels}',
-                 fontsize=10, fontweight='bold', y=0.98)
+    fig.suptitle(f'SNR characteristics of events from station {Station_Name}',
+                 fontsize=14, fontweight='bold', y=0.98)
 
     norm = mcolors.Normalize(vmin=min(r['magnitude'] for r in shown),
                              vmax=max(r['magnitude'] for r in shown))
@@ -92,20 +94,20 @@ def plot(results, path):
     ax.set_ylim(bottom=Min_Peak_SNR)
     ax.set_xlabel('Frequency (Hz)')
     ax.set_ylabel('Peak SNR (dB)')
-    
+
     # you can limit the range of the fitting band
     ax.axvline(fit_lo, color=sb.C_GUIDE, lw=0.7, ls='--', alpha=0.6)
     ax.axvline(fit_hi, color=sb.C_GUIDE, lw=0.7, ls='--', alpha=0.6)
     ax.grid(True, which='both', ls=':')
     ax.text(0.02, 0.95, f'n = {len(shown)} events', transform=ax.transAxes,
-            fontsize=8, fontweight='bold', va='top', ha='left')
+            fontsize=12, fontweight='bold', va='top', ha='left')
     ax.text(-0.07, 1.04, 'd)', transform=ax.transAxes,
-            fontsize=12, fontweight='bold', va='bottom', ha='right')
+            fontsize=16, fontweight='bold', va='bottom', ha='right')
 
     sm = plt.cm.ScalarMappable(cmap=cmap, norm=norm)
     sm.set_array([])
     cbar = fig.colorbar(sm, ax=ax, pad=0.015)
-    cbar.set_label('Magnitude ($Mw$)', fontsize=9, fontweight='bold')
+    cbar.set_label(r'Magnitude ($\mathregular{M_w}$)', fontsize=14, fontweight='normal')
     cbar.ax.yaxis.set_major_locator(MultipleLocator(0.4))
     cbar.ax.tick_params(labelsize=8)
     for t in cbar.ax.get_yticklabels():
@@ -118,6 +120,13 @@ def plot(results, path):
 
 # Function to main function to load origins and plot for each channel
 def main():
+    global Station_Name, Channels, Min_Peak_SNR
+    parser = argparse.ArgumentParser(description='Peak SNR vs recommended frequency band for all events at one station.')
+    parser.add_argument('station', nargs='?', default=Station_Name, help=f'station code (default {Station_Name})')
+    parser.add_argument('--channel', default=Channels, help=f'channel code (default {Channels})')
+    parser.add_argument('--min-snr', type=float, default=Min_Peak_SNR, help=f'minimum peak SNR in dB (default {Min_Peak_SNR})')
+    args = parser.parse_args()
+    Station_Name, Channels, Min_Peak_SNR = args.station, args.channel, args.min_snr
     results = analyse_all_events()
     if not results:
         raise SystemExit('No event gave a usable fit')

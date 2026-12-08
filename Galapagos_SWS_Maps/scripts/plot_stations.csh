@@ -28,7 +28,7 @@ set bathcpt = bathymetry.cpt
 # Error Message for Missing Files......
 # -----------------------------------------------------------------------------------------------------------------
 
-foreach required_file ($grdfile Sinton_axis.xy MARINE_iguana.txt gmt_landvectors.txt landstation_null.txt)
+foreach required_file ($grdfile Sinton_axis.xy MARINE_iguana.txt gmt_landvectors.txt landstation_null.txt SF_age_smooth15.nc GSC_pseudofaults.xy)
     if (! -e $required_file) then
         echo "Missing required file: $required_file"
         exit 1
@@ -51,16 +51,22 @@ gmt gmtset FONT_ANNOT_PRIMARY 10.0p,Helvetica,black
 gmt gmtset FONT_LABEL 12p,Helvetica-Bold,black
 
 # -----------------------------------------------------------------------------------------------------------------
-# Optional Elevation Color bar if needed.
-# -----------------------------------------------------------------------------------------------------------------
-gmt psscale -R$R -J$proj -C$bathcpt -DjTR+w1.4i/0.09i+h+o0.20i/0.20i -F+gwhite+p0.6p,black+c0.08i -Bxa1f0.5+l"Elevation (km)" -O -K >> $psfile.ps
-
-# -----------------------------------------------------------------------------------------------------------------
 # Coast, Ridge axis: black dashed line with a narrow white underlay
 # -----------------------------------------------------------------------------------------------------------------
 gmt pscoast -J$proj -R$R -W0.6p,black -Dh -O -K >> $psfile.ps
 gmt psxy Sinton_axis.xy -J$proj -R$R -W2.4p,white,6_3:0p -K -O >> $psfile.ps
 gmt psxy Sinton_axis.xy -J$proj -R$R -W1.3p,black,6_3:0p -K -O >> $psfile.ps
+
+# Seafloor-age isochrons and pseudofaults of the westward-propagating GSC
+# Isochrons are thin gray dashed lines so they cannot be confused with the thick black dashed GSC.
+gmt grdcontour SF_age_smooth15.nc -R$R -J$proj -C2.5 -L0.5/17.5 "-A5+f7p,Helvetica-Bold,15/35/70+ap+gwhite+c0.03i+u Ma" -Wc0.6p,80/80/80,4_3:0p -Wa0.65p,80/80/80,4_3:0p -Gl-88.4/-3.1/-88.4/3.7 -O -K >> $psfile.ps
+gmt psxy GSC_pseudofaults.xy -J$proj -R$R -W1.2p,white -K -O >> $psfile.ps
+gmt psxy GSC_pseudofaults.xy -J$proj -R$R -W0.8p,94/60/153 -K -O >> $psfile.ps
+
+# -----------------------------------------------------------------------------------------------------------------
+# Optional Elevation Color bar if needed (drawn after the isochrons so its box covers them).
+# -----------------------------------------------------------------------------------------------------------------
+gmt psscale -R$R -J$proj -C$bathcpt -DjTR+w1.4i/0.09i+h+o0.20i/0.20i -F+gwhite+p0.6p,black+c0.08i -Bxa1f0.5+l"Elevation (km)" -O -K >> $psfile.ps
 
 # -----------------------------------------------------------------------------------------------------------------
 #........................Absolute plate motion: HS2-NUVEL1A, hotspot frame.................... 
@@ -70,6 +76,11 @@ gmt psxy Sinton_axis.xy -J$proj -R$R -W1.3p,black,6_3:0p -K -O >> $psfile.ps
 echo "-95.80 1.80 95.61 0.30i" | gmt psxy -R$R -J$proj -SV0.5c+e -Gblack -W2.5p,black -K -O >> $psfile.ps
 # Cocos Plate APM: 58.42 mm/yr; arrow length 0.513 inches
 echo "-95.80 2.60 40.16 0.513i" | gmt psxy -R$R -J$proj  -SV0.5c+e -Gblack -W2.5p,black -K -O >> $psfile.ps
+# Plate names beside the APM arrow tails
+gmt pstext -R$R -J$proj -F+f10p,Helvetica-Bold,black+jRM -D-0.04i/0 -Gwhite@30 -C0.02i -K -O >> $psfile.ps << EOF
+-95.80 2.60 COCOS
+-95.80 1.80 NAZCA
+EOF
 
 # -----------------------------------------------------------------------------------------------------------------
 # OBS stations: MARINE_iguana.txt columns are longitude, latitude, and station_ID
@@ -85,6 +96,16 @@ gmt pstext MARINE_iguana.txt -J$proj -R$R -F+f6.3p,Helvetica-Bold,black+jBL -D0.
 
 gmt psxy gmt_landvectors.txt -J$proj -R$R -St0.14i -G230/90/0 -W0.9p,black -O -K >> $psfile.ps
 gmt psxy landstation_null.txt -J$proj -R$R -St0.14i -G230/90/0 -W0.9p,black -O -K >> $psfile.ps
+
+# -----------------------------------------------------------------------------------------------------------------
+# Galápagos plume: center of transition-zone thinning at 91.7°W, 0.7°S (±0.8°), ~100 km radius [Hooft et al., 2003]
+# Only the dashed outline is drawn (no star or label).
+# -SE- takes the circle diameter in km (200 km = 100 km radius).
+# -----------------------------------------------------------------------------------------------------------------
+
+set plume_lon = -91.7
+set plume_lat = -0.7
+echo "$plume_lon $plume_lat 200" | gmt psxy -J$proj -R$R -SE- -W1.0p,200/0/0,6_3:0p -O -K >> $psfile.ps
 
 # -----------------------------------------------------------------------------------------------------------------
 # MAP Frame!...

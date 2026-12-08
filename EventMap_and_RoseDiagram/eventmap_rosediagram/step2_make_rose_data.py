@@ -36,6 +36,10 @@ os.makedirs(OUT, exist_ok=True)
 BIN_WIDTH = 10           # degrees, identical in every panel
 RING_FRACS = (0.5, 1.0)  # two rings: half and full of the shared max
 SPOKE_STEP = 30          # degrees
+BAR_ZOOM = 1.15          # draw the wedges 15% longer in each panel
+# Outer-ring percent for panels that do not use the shared scale.
+# Panels not listed use the shared scale (largest bin of all panels).
+PANEL_RMAX = {"candidates": 20.0, "splits": 35.0, "nulls": 35.0, "fastdir": 20.0}
 N_BOOT = 3000
 random.seed(20250831)    # reproducible bootstrap
 
@@ -110,28 +114,43 @@ def write_wedges(path, bins):
             f.write("0 0\n")
 
 
-def write_rings(path, rmax):
+def write_rings(path, rmax, span=(0, 360)):
     with open(path, "w") as f:
         for frac in RING_FRACS:
             r = rmax*frac
             f.write(">\n")
-            for az in range(0, 361, 3):
+            for az in range(span[0], span[1]+1, 3):
                 x, y = compass_xy(az, r)
                 f.write(f"{x:.5f} {y:.5f}\n")
+        if span != (0, 360):   # straight edge of a half circle
+            x0, y0 = compass_xy(span[0], rmax)
+            x1, y1 = compass_xy(span[1], rmax)
+            f.write(f">\n{x0:.5f} {y0:.5f}\n{x1:.5f} {y1:.5f}\n")
 
 
-def write_spokes(path, rmax):
+def write_spokes(path, rmax, span=(0, 360)):
     with open(path, "w") as f:
         for az in range(0, 360, SPOKE_STEP):
+            if span != (0, 360) and not (span[0] < az < span[1]):
+                continue
             x, y = compass_xy(az, rmax)
             f.write(f">\n0 0\n{x:.5f} {y:.5f}\n")
 
 
-def write_cardinal(path, rmax):
+def write_cardinal(path, rmax, bins=(), span=(0, 360)):
+    """N/E/S/W labels just outside the outer ring. A label is pushed further
+    out if a wedge within 20 degrees of it is longer than the outer ring."""
     labels = [(0, "N"), (90, "E"), (180, "S"), (270, "W")]
+    if span != (0, 360):
+        labels = [(az % 360, lab) for az, lab in labels
+                  if span[0] <= az <= span[1] or (span[1] == 360 and az == 0)]
     with open(path, "w") as f:
         for az, lab in labels:
-            x, y = compass_xy(az, rmax*1.14)
+            near = [pct for az0, az1, pct in bins
+                    if min(abs((az0 - az + 180) % 360 - 180),
+                           abs((az1 - az + 180) % 360 - 180)) <= 20]
+            r = max(rmax*1.14, max(near, default=0)*1.12)
+            x, y = compass_xy(az, r)
             f.write(f"{x:.5f} {y:.5f} {lab}\n")
 
 
@@ -140,11 +159,16 @@ splits = load_angles(os.path.join(DATA, "baz_splits.txt"))
 nulls = load_angles(os.path.join(DATA, "baz_nulls.txt"))
 candidates = load_angles(os.path.join(DATA, "baz_all.txt"))
 fastdir = [a % 180 for a in load_angles(os.path.join(DATA, "fastdir_splits.txt"))]
-# a fast direction is an axis, so each one is drawn at phi and phi+180
-fastdir_both_ends = fastdir + [a + 180 for a in fastdir]
+# A fast direction is an axis (phi = phi - 180), so it is drawn once, on the
+# 180-360 half circle, where it can be compared directly with the westward
+# back-azimuths in the other panels.
+fastdir_half = [a + 180 for a in fastdir]
+# Panels drawn as a half circle (180-360). Every split and null back-azimuth
+# lies between 245 and 325 degrees, so nothing falls outside it.
+HALF_PANELS = {"fastdir": (180, 360), "splits": (180, 360), "nulls": (180, 360)}
 
 panels = {
-    "fastdir":    dict(label="Fast direction", bin_angles=fastdir_both_ends,
+    "fastdir":    dict(label="Fast direction", bin_angles=fastdir_half,
                        stats_angles=fastdir, axial=True),
     "splits":     dict(label="Split back-azimuth", bin_angles=splits,
                        stats_angles=splits, axial=False),
@@ -164,16 +188,30 @@ for k, p in panels.items():
         max_pct = max(max_pct, max(b[2] for b in all_bins[k]))
 
 rmax_nice = math.ceil(max_pct/5.0)*5.0 if max_pct > 0 else 10.0
-rmax_padded = rmax_nice*1.15
+# Plot range = outer ring + padding, divided by BAR_ZOOM. A smaller plot
+# range in the same panel size draws the wedges (and the rings with them)
+# BAR_ZOOM times larger, so the percent labels still read correctly.
+rmax_padded = rmax_nice*1.15/BAR_ZOOM
 
 with open(os.path.join(OUT, "shared_Rmax.txt"), "w") as f:
     f.write(f"{rmax_padded:.4f}\t{rmax_nice:.4f}\n")
-write_rings(os.path.join(OUT, "grid_rings.txt"), rmax_nice)
-write_spokes(os.path.join(OUT, "grid_spokes.txt"), rmax_nice)
-write_cardinal(os.path.join(OUT, "cardinal_labels.txt"), rmax_nice)
 
 summary_lines = ["panel\tlabel\tn\tmean_dir_deg\tci95_deg\tR\trayleigh_p\taxial"]
 for k, p in panels.items():
+    span = HALF_PANELS.get(k, (0, 360))
+    outside = [a for a in p["bin_angles"] if not (span[0] <= a <= span[1])]
+    assert not outside, f"{k}: {len(outside)} angles fall outside the {span} half circle"
+    # per-panel radial scale: PANEL_RMAX override, else the shared one
+    r_nice = PANEL_RMAX.get(k, rmax_nice)
+    r_pad = r_nice*1.15/BAR_ZOOM
+    with open(os.path.join(OUT, f"{k}_Rmax.txt"), "w") as f:
+        f.write(f"{r_pad:.4f}\t{r_nice:.4f}\n")
+    span = HALF_PANELS.get(k, (0, 360))
+    write_rings(os.path.join(OUT, f"{k}_grid_rings.txt"), r_nice, span)
+    write_spokes(os.path.join(OUT, f"{k}_grid_spokes.txt"), r_nice, span)
+    write_cardinal(os.path.join(OUT, f"{k}_cardinal_labels.txt"), r_nice, all_bins[k], span)
+    with open(os.path.join(OUT, f"{k}_span.txt"), "w") as f:
+        f.write(f"{span[0]}\t{span[1]}\n")
     write_wedges(os.path.join(OUT, f"{k}_wedges.txt"), all_bins[k])
     s = circ_stats(p["stats_angles"], p["axial"])
     with open(os.path.join(OUT, f"{k}_meta.txt"), "w") as f:

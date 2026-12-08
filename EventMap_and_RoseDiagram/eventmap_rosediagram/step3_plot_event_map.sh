@@ -20,8 +20,8 @@ MIDCOLOR=$(awk '$1==300{print $2; exit}' data/depth.cpt)
 
 gmt begin figures/fig_eventmap pdf
     gmt set MAP_FRAME_PEN=1p,black \
-            FONT_TITLE=14p,Helvetica-Bold FONT_LABEL=12p,Helvetica-Bold \
-            FONT_ANNOT_PRIMARY=10p,Helvetica
+            FONT_TITLE=20p,Helvetica-Bold FONT_LABEL=18p,Helvetica-Bold \
+            FONT_ANNOT_PRIMARY=16p,Helvetica
 
     # Mollweide projection centered on the array
     gmt coast -Rd -JW${REFLON}/16c -Ggray55 -Swhite -W0.4p,black -Ba30 -Dc -A5000
@@ -49,11 +49,11 @@ gmt begin figures/fig_eventmap pdf
         gmt plot -R0/3.0/0/2.4 -JX3.0c/2.4c -Sc0.65c -G${MIDCOLOR} -W0.6p,black <<< "1.5 0.70"
         gmt plot -Sc0.40c -G${MIDCOLOR} -W0.6p,black <<< "1.5 1.05"
         gmt plot -Sc0.15c -G${MIDCOLOR} -W0.6p,black <<< "1.5 1.35"
-        gmt text -F+f11p,Helvetica-Bold+jCM <<< "1.5 1.80 Mw"
-        gmt text -F+f9p,Helvetica+jLM << EOF
-2.00 0.70 8.0
-2.00 1.05 7.0
-2.00 1.35 6.0
+        gmt text -F+f18p,Helvetica-Bold+jCM <<< "1.5 2.20 Mw"
+        gmt text -F+f13p,Helvetica+jLM << EOF
+2.25 0.50 8.0
+2.25 1.05 7.0
+2.25 1.60 6.0
 EOF
     gmt inset end
 gmt end

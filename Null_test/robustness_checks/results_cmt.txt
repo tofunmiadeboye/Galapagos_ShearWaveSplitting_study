@@ -1,0 +1,37 @@
+[CMT] test 3 nulls : n=23 mean 22.9 vs expected 22.7 (90% 18.6-26.9, sd 2.52) p=0.5303; pool 64-77 events
+    Delta<10: obs 3 vs exp 4.8 p=0.8948; Delta<15: obs 8 vs exp 7.3 p=0.4532; Delta<20: obs 11 vs exp 9.7 p=0.3521
+[CMT] test 3 splits: n=32 mean 31.0 vs expected 23.3 (90% 19.9-26.7, sd 2.09) p=0.0003; pool 64-77 events
+    Delta<10: obs 1 vs exp 6.1 p=0.0079; Delta<15: obs 2 vs exp 10.0 p=0.0005; Delta<20: obs 4 vs exp 13.0 p=0.0005
+Power: sd 2.52; detectable drop 6.3 deg -> mean <= 16.5
+[all BAZ] test 3 nulls : n=23 mean 22.9 vs expected 22.5 (90% 18.2-26.7, sd 2.58) p=0.5558; pool 80-92 events
+    Delta<10: obs 3 vs exp 4.8 p=0.8938; Delta<15: obs 8 vs exp 7.6 p=0.5148; Delta<20: obs 11 vs exp 9.9 p=0.3893
+[all BAZ] test 3 splits: n=32 mean 31.0 vs expected 22.8 (90% 19.2-26.4, sd 2.20) p=0.0002; pool 80-92 events
+    Delta<10: obs 1 vs exp 6.5 p=0.0046; Delta<15: obs 2 vs exp 10.5 p=0.0005; Delta<20: obs 4 vs exp 13.5 p=0.0002
+[no weighting] test 3 nulls : n=23 mean 22.9 vs expected 22.3 (90% 18.1-26.4, sd 2.52) p=0.5975; pool 64-77 events
+    Delta<10: obs 3 vs exp 4.9 p=0.9002; Delta<15: obs 8 vs exp 7.4 p=0.4609; Delta<20: obs 11 vs exp 9.9 p=0.3997
+[no weighting] test 3 splits: n=32 mean 31.0 vs expected 22.7 (90% 19.3-26.2, sd 2.10) p=0.0001; pool 64-77 events
+    Delta<10: obs 1 vs exp 6.3 p=0.0073; Delta<15: obs 2 vs exp 10.2 p=0.0004; Delta<20: obs 4 vs exp 13.7 p=0.0001
+[both] test 3 nulls : n=23 mean 22.9 vs expected 22.4 (90% 18.3-26.6, sd 2.55) p=0.5743; pool 80-92 events
+    Delta<10: obs 3 vs exp 4.7 p=0.8747; Delta<15: obs 8 vs exp 7.4 p=0.4773; Delta<20: obs 11 vs exp 9.8 p=0.3855
+[both] test 3 splits: n=32 mean 31.0 vs expected 22.7 (90% 19.1-26.2, sd 2.17) p=0.0001; pool 80-92 events
+    Delta<10: obs 1 vs exp 6.3 p=0.0078; Delta<15: obs 2 vs exp 10.3 p=0.0005; Delta<20: obs 4 vs exp 13.5 p=0.0003
+[stacked-only] test 3 nulls : n=14 mean 23.1 vs expected 23.5 (90% 18.2-28.7, sd 3.18) p=0.4488; pool 64-77 events
+    Delta<10: obs 3 vs exp 2.7 p=0.5176; Delta<15: obs 5 vs exp 3.9 p=0.3435; Delta<20: obs 7 vs exp 5.2 p=0.2249
+[stacked-only] test 3 splits: n=26 mean 31.1 vs expected 23.6 (90% 19.8-27.3, sd 2.29) p=0.0009; pool 64-77 events
+    Delta<10: obs 1 vs exp 4.7 p=0.0324; Delta<15: obs 1 vs exp 7.8 p=0.0008; Delta<20: obs 3 vs exp 10.2 p=0.0011
+Events at 88-142 deg outside BAZ 240-330: 15
+   2023-05-21 M6.8 lat -43.4 lon 39.4 BAZ 142
+   2023-05-31 M6.3 lat -49.6 lon 163.8 BAZ 220
+   2023-10-07 M6.2 lat 34.6 lon 61.9 BAZ 31
+   2023-10-07 M6.3 lat 34.6 lon 61.9 BAZ 32
+   2023-10-11 M6.2 lat 34.6 lon 62.0 BAZ 31
+   2023-10-11 M6.3 lat -52.1 lon 139.6 BAZ 212
+   2023-10-15 M6.3 lat 34.6 lon 62.1 BAZ 31
+   2023-12-18 M6.1 lat 35.7 lon 102.8 BAZ 340
+   2023-12-22 M6.3 lat -52.1 lon 27.9 BAZ 146
+   2024-01-11 M6.5 lat 36.5 lon 70.6 BAZ 21
+   2024-01-20 M6.2 lat -39.9 lon 46.2 BAZ 141
+   2024-01-22 M7.0 lat 41.3 lon 78.7 BAZ 10
+   2024-03-03 M6.7 lat -58.9 lon 159.2 BAZ 210
+   2024-03-05 M6.0 lat -59.2 lon 158.8 BAZ 210
+   2024-05-31 M6.3 lat -43.3 lon 41.6 BAZ 142

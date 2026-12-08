@@ -42,6 +42,13 @@ C_BAND = '#D55E00'
 C_GUIDE = '#767676'
 DOUBLE_COLUMN_MM = 183
 
+# Upper-case names used by the plotting scripts
+NETWORK = network
+FIG_DIR = Fig_dir
+FIT_BAND = skew_fit_band
+SNR_THRESHOLD_DB = snr_threshold
+BAND_COVERAGE = band_coverage
+
 
 # Function to convert mm to inches
 def mm2in(mm):
@@ -115,7 +122,7 @@ def phase_windows(trace, origin_time, depth_km):
     if t_s is not None:
         signal = clip(t_s - signal_window_before, t_s)
     else:
-        signal = clip(t_sks + signal_window[0], t_sks + signal_window[1])
+        signal = clip(t_sks + signal_window_no_s[0], t_sks + signal_window_no_s[1])
     return dict(sks=t_sks, noise=noise, signal=signal)
 
 # Function to calculate the power spectrum of a trace
@@ -181,7 +188,7 @@ def fit_snr_band(freqs, snr):
     peak_freq = 10 ** dense[np.argmax(skewnorm.pdf(dense, a, loc=loc, scale=scale))]
 
     # Band where the fitted skew-normal curve is above the SNR threshold
-    above = skewnorm_curve(dense, *params) > Ssnr_threshold
+    above = skewnorm_curve(dense, *params) > snr_threshold
     if above.any():
         above_lo = 10 ** dense[np.argmax(above)]
         above_hi = 10 ** dense[len(above) - 1 - np.argmax(above[::-1])]

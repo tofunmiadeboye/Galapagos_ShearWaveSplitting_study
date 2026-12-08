@@ -4,13 +4,13 @@ This folder contains the code and data needed to reproduce Figure 3 and Suppleme
 
 | Figure | What it shows | Script | Output in `figures/` |
 |---|---|---|---|
-| Figure 3, panels a-c | Noise and SKS-window power spectra, signal-to-noise ratio, and the skew-normal fit that gives the recommended frequency band, for one event at station G31 (you can always change the station) | `plot_sks_snr_single_event.py` | `sks_snr_G31_20230520T015107_HH1.pdf` |
+| Figure 3, panels a-b | (a) Noise and SKS-window power spectra and (b) signal-to-noise ratio with the skew-normal fit and its 90% recommended frequency band, for a Good split (20 May 2023) and a Fair split (18 Sep 2023) at station G31, side by side (you can always change the station and events) | `plot_sks_snr_single_event.py` | `sks_snr_G31_good_vs_fair_HH1.pdf` |
 | Figure 3, panel d | Peak signal-to-noise ratio against the recommended frequency band for every candidate event at station G31 | `plot_sks_snr_band_all_events.py` | `sks_snr_band_G31_HH1.pdf` |
-| Supplementary Figure 1 | Splits, nulls, candidate events and the fraction of events with a result, binned by depth, magnitude, back-azimuth and epicentral distance | `plot_event_histograms.m` | `event_histograms.pdf` |
-| Supplementary Figure 2 | Back-azimuths of the null measurements relative to each station's mean fast axis | `plot_null_baz_vs_fast_axis.m` | `null_baz_vs_fast_axis.pdf` |
+| Supplementary Figure 1 | Candidate earthquakes, splits, nulls and the fraction with a result, binned by depth and magnitude (counted per earthquake) and by back-azimuth and epicentral distance (counted per station–earthquake pair) | `plot_event_histograms.m` | `event_histograms.pdf` |
+| Supplementary Figure 2 | (a) Back-azimuths of the null measurements relative to each station's mean fast axis, against the distribution expected by chance; (b) binomial test of the alignment | `plot_null_baz_vs_fast_axis.m` | `null_baz_vs_fast_axis.pdf`, `.xlsx` (ΔBAZ of every null plotted), `null_baz_alignment_test.txt` (ranges and test result) |
 | Supplementary Figure 3 | Back-azimuths of the null measurements compared with the HS2-NUVEL1A plate-motion direction | `plot_null_vs_plate_motion.py` | `null_vs_plate_motion.pdf`, `.png` |
 
-Figure 3 is assembled from two PDFs: panels a-c from the single-event script and panel d from the all-events script.
+Figure 3 is assembled from two PDFs: panels a-b from the single-event script and panel d from the all-events script.
 
 Two further files support Figure 3 and are not run to make a figure:
 - `sks_snr_band.py` holds the calculation shared by the two SNR scripts (arrival times, spectra, signal-to-noise ratio, skew-normal fit) and the analysis settings. The scripts import it automatically.
@@ -20,7 +20,7 @@ Two further files support Figure 3 and are not run to make a figure:
 ```
 Plots_types/
   README.md
-  plot_sks_snr_single_event.py      Figure 3, panels a-c
+  plot_sks_snr_single_event.py      Figure 3, panels a-b
   plot_sks_snr_band_all_events.py   Figure 3, panel d
   sks_snr_band.py                   shared SNR calculation for Figure 3
   fetch_event_origins.py            builds input/event_origins_G31.csv
@@ -46,6 +46,7 @@ All inputs are in `input/`. No path needs to be edited: every script finds
 |---|---|---|
 | `splitting_results.xlsx` | Splitting measurements exported from SplitLab, one row per station-event pair | Supplementary Figures 1, 2, 3 |
 | `harvardCMT.mat` | Global CMT catalog in the format distributed with SplitLab | Supplementary Figure 1 |
+| `station_deployments.txt` | OBS deployment table: station number, type, ID, latitude, longitude, depth, deployment and recovery dates ("NOT RECOVERED" = no data) | Supplementary Figure 1 |
 | `waveforms/G31/*.sac` | Two-hour, three-component seismograms of station G31 (10 samples per second), named `<event>.3H.G31.<channel>.sac`. Event location, magnitude and distance are in the SAC headers | Figure 3 |
 | `event_origins_G31.csv` | Origin time and depth of each candidate event at G31, from the USGS ComCat catalog | Figure 3 |
 | `midpoint_nazcaplate_hotspotframe.txt` | HS2-NUVEL1A velocities at reference points on the Nazca plate (longitude, latitude, east and north velocity in mm/yr) | Supplementary Figure 3 |
@@ -61,7 +62,7 @@ and can be made in any order.
 
 ```
 # Figure 3
-python3 plot_sks_snr_single_event.py          # panels a-c
+python3 plot_sks_snr_single_event.py          # panels a-b
 python3 plot_sks_snr_band_all_events.py       # panel d
 
 # Supplementary figures
@@ -76,7 +77,7 @@ the text (event counts, median fast-axis error, number of nulls within 20
 degrees, recommended frequency band).
 
 **Settings for Figure 3.** The station, event and component
-are set at the top of the two SNR scripts (`Station_Name`, `Event_IDs`,
+are set at the top of the two SNR scripts (`Station_Name`, `Events`,
 `Channels`). The single-event script writes one PDF per component; the
 figure uses the HH1 component. The analysis settings (noise and signal
 windows, fitting band, threshold, magnitude and distance limits) are at the
@@ -125,6 +126,14 @@ catalog has been revised.
   eigenvalue-method fast axes (`PhiEV_strike`).
 - The dotted line is the median fast-axis uncertainty (`errPhiEV`) of the
   individual splits.
+- Test against chance: if the null back-azimuths and the station-mean fast
+  directions were unrelated, each random within its observed range, the
+  probability p0 that one pair lies within 20 degrees is the fraction of the
+  two ranges where they do (evaluated on a 2000 x 2000 grid). The chance of k
+  or more of the n nulls doing so is the one-sided binomial
+  P(X >= k) = sum over i = k..n of C(n,i) p0^i (1 - p0)^(n-i).
+  Panel a shows the expected distribution of the angle; panel b shows the
+  binomial probabilities with the observed count marked.
 
 **Supplementary Figure 3**
 

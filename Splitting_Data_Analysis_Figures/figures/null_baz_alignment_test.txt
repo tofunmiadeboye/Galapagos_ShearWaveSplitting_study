@@ -1,0 +1,7 @@
+Null measurements: 47 in total, 24 at the 15 stations that also have splits
+Median fast-axis error of the Good/Fair splits: 20.0 deg (n = 69)
+Null back-azimuths: 244.7-318.8 deg (width 74.2 deg)
+Station-mean fast directions: 85.9-152.8 deg (width 66.9 deg)
+Observed: 11 of 24 nulls (46%) with dBAZ < 20 deg; median dBAZ 22.4 deg
+Expected for random angles within these ranges: p0 = 0.423 (10.2 of 24)
+One-sided binomial test, P(X >= 11): p = 0.440

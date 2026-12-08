@@ -10,13 +10,15 @@ for program in gmt csh gs; do
     }
 done
 
-# The station map uses only these five existing inputs.
+# The station map uses only these seven existing inputs.
 INPUTS=(
     "data/grids/GMRTv4_5_0_200m.nc"
     "data/tectonics/Sinton_axis.xy"
     "data/tables/MARINE_iguana.txt"
     "data/tables/gmt_landvectors.txt"
     "data/tables/landstation_null.txt"
+    "data/grids/SF_age_smooth15.nc"
+    "data/tectonics/GSC_pseudofaults.xy"
 )
 for file in "${INPUTS[@]}"; do
     if [ ! -f "$ROOT/$file" ]; then

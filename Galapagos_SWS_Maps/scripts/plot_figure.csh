@@ -73,6 +73,13 @@ gmt psxy southern_boundary_interpretation_I.xy -R$R -J$proj -W1.0p,white,6_3:0p 
 endif
 
 # -----------------------------------------------------------------------------------------------------------------
+# Pseudofaults of the westward-propagating GSC (all figures)
+# -----------------------------------------------------------------------------------------------------------------
+
+gmt psxy GSC_pseudofaults.xy -R$R -J$proj -W1.2p,white -O -K >> $psfile.ps
+gmt psxy GSC_pseudofaults.xy -R$R -J$proj -W0.8p,94/60/153 -O -K >> $psfile.ps
+
+# -----------------------------------------------------------------------------------------------------------------
 # 5. HS2-NUVEL1A absolute plate-motion arrows (all figures)
 # -----------------------------------------------------------------------------------------------------------------
 # Nazca Absolute plate motion: azimuth 95.61 degrees, speed 34.14 mm/yr; Cocos Absolute plate motion: 40.16, 58.42.

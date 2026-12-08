@@ -5,8 +5,9 @@
 # The plotting scripts read the saved table. 
 # The table is already provided, so this script only has to be run again if waveforms are added.
 # Each waveform is matched to the largest M >= 5 catalog event within 200 km of the header location and within 12 hours of the start of the trace.
-#Run: python3 fetch_event_origins.py
+#Run: python3 fetch_event_origins.py [STATION]   e.g. python3 fetch_event_origins.py G41
 
+import argparse
 import csv
 import json
 import urllib.request
@@ -37,6 +38,10 @@ def query_usgs(trace):
 
 
 def main():
+    global STATION
+    parser = argparse.ArgumentParser(description='Fetch USGS origin times for the candidate events of one station.')
+    parser.add_argument('station', nargs='?', default=STATION, help=f'station code (default {STATION})')
+    STATION = parser.parse_args().station
     rows = []
     for event in sb.list_events(STATION, CHANNEL):
         trace = read(str(sb.waveform_path(STATION, event, CHANNEL)))[0]

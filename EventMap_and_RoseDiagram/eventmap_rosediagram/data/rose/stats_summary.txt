@@ -1,5 +1,5 @@
 panel	label	n	mean_dir_deg	ci95_deg	R	rayleigh_p	axial
-fastdir	Fast direction	21	115.2	+14.6/-16.8	0.526	2.98e-03 (significant (p<0.05))	True
-splits	Split back-azimuth	21	279.0	+12.0/-11.6	0.895	4.90e-08 (significant (p<0.05))	False
-nulls	Null back-azimuth	18	273.4	+15.7/-13.1	0.877	9.69e-07 (significant (p<0.05))	False
-candidates	All candidate back-azimuth	119	273.3	+6.8/-6.7	0.755	0.00e+00 (significant (p<0.05))	False
+fastdir	Fast direction	68	113.1	+5.9/-6.1	0.667	7.07e-14 (significant (p<0.05))	True
+splits	Split back-azimuth	68	268.4	+6.5/-6.1	0.898	0.00e+00 (significant (p<0.05))	False
+nulls	Null back-azimuth	47	273.9	+9.3/-8.4	0.876	2.17e-16 (significant (p<0.05))	False
+candidates	All candidate back-azimuth	119	273.3	+7.1/-6.6	0.755	0.00e+00 (significant (p<0.05))	False
